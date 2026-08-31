@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Live News Bullet - IG Presentation</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Animate.css for subtle effects -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #0b0f17;
+            color: #f3f4f6;
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+
+        /* IG Dynamic Gradient Border */
+        .ig-gradient-border {
+            position: relative;
+            background: linear-gradient(#121824, #121824) padding-box,
+                        linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%) border-box;
+            border: 2px solid transparent;
+        }
+
+        /* Danmaku Track Container */
+        .danmaku-stage {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            pointer-events: none;
+            z-index: 20;
+        }
+
+        /* Danmaku Item Animation */
+        .danmaku-item {
+            position: absolute;
+            white-space: nowrap;
+            will-change: transform;
+            pointer-events: auto;
+            animation: moveDanmaku 8s linear forwards;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+
+        @keyframes moveDanmaku {
+            from {
+                transform: translateX(100vw);
+            }
+            to {
+                transform: translateX(-100%);
+            }
+        }
+
+        /* Slide Transition Animations */
+        .slide-enter {
+            opacity: 0;
+            transform: scale(0.96) translateY(10px);
+        }
+        .slide-active {
+            opacity: 1;
+            transform: scale(1) translateY(0);
+            transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .slide-exit {
+            opacity: 0;
+            transform: scale(1.04) translateY(-10px);
+            transition: all 0.4s cubic-bezier(0.7, 0, 0.84, 0);
+        }
+
+        /* Hide scrollbars */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* IG Glassmorphism */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        .glass-input {
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col justify-between items-center relative select-none">
+
+    <!-- Top Header / App Brand -->
+    <header class="w-full max-w-4xl px-6 pt-5 pb-2 flex items-center justify-between z-30">
+        <div class="flex items-center space-x-3">
+            <div class="w-9 h-9 rounded-full flex items-center justify-center bg-gradient-to-tr from-yellow-500 via-red-500 to-purple-600 p-[2px]">
+                <div class="w-full h-full bg-gray-950 rounded-full flex items-center justify-center">
+                    <i class="fa-solid font-bold text-xs text-transparent bg-clip-text bg-gradient-to-tr from-yellow-400 to-purple-500">LIVE</i>
+                </div>
+            </div>
+            <div>
+                <h1 class="text-base font-bold tracking-tight text-white flex items-center gap-2">
+                    FOCUS NEWS
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-red-500/20 text-red-400 border border-red-500/30">
+                        <span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse mr-1"></span> 实时连线
+                    </span>
+                </h1>
+                <p class="text-xs text-gray-400">Instagram 风格互动演示文稿</p>
+            </div>
+        </div>
+
+        <!-- Slide Counter Indicator -->
+        <div id="slideCounter" class="glass-panel px-3.5 py-1.5 rounded-full text-xs font-semibold tracking-wider text-gray-300 shadow-lg">
+            01 / 05
+        </div>
+    </header>
+
+    <!-- Main Presentation Area (Slides Stage) -->
+    <main class="w-full max-w-4xl flex-1 px-4 py-2 relative flex items-center justify-center overflow-hidden">
+        
+        <!-- Danmaku Floating Layer (Global across slide image area) -->
+        <div id="danmakuStage" class="danmaku-stage"></div>
+
+        <!-- Dynamic Slide Card Container -->
+        <div id="slideCard" class="w-full h-full max-h-[70vh] md:max-h-[75vh] rounded-3xl overflow-hidden relative shadow-2xl flex flex-col border border-white/10 bg-gray-900 slide-active">
+            
+            <!-- News Image Background & Spotlight -->
+            <div class="relative w-full h-full flex-1 overflow-hidden bg-black">
+                <img id="newsImage" src="" alt="News Visual" class="w-full h-full object-cover transition-transform duration-700 ease-out">
+                
+                <!-- Vignette Overlay for readability -->
+                <div class="absolute inset-0 bg-gradient-to-t from-gray-950 via-transparent to-black/30"></div>
+
+                <!-- Slide Title Tag (Top Left of Card) -->
+                <div class="absolute top-4 left-4 z-10">
+                    <span id="newsCategory" class="px-3 py-1 rounded-full text-xs font-semibold tracking-wide bg-black/50 backdrop-blur-md text-white border border-white/10 uppercase">
+                        CATEGORY
+                    </span>
+                </div>
+            </div>
+
+            <!-- News Headline Banner (Bottom Portion of Card) -->
+            <div class="p-5 md:p-6 bg-gradient-to-b from-gray-900/90 to-gray-950/95 backdrop-blur-md border-t border-white/5 relative z-10">
+                <h2 id="newsTitle" class="text-lg md:text-2xl font-bold leading-snug text-white tracking-tight line-clamp-2">
+                    加载新闻中...
+                </h2>
+                <div class="mt-2 flex items-center justify-between text-xs text-gray-400">
+                    <span id="newsTime" class="flex items-center gap-1">
+                        <i class="fa-regular fa-clock"></i> 刚刚更新
+                    </span>
+                    <span class="flex items-center gap-1 text-gray-400">
+                        <i class="fa-solid fa-users text-pink-500"></i> 多人同步浏览中
+                    </span>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer Controls Area: Input Box & Navigation -->
+    <footer class="w-full max-w-4xl px-4 pb-6 pt-2 flex flex-col gap-3 z-30">
+        
+        <!-- Danmaku Input Bar (IG Styled Pill) -->
+        <form id="danmakuForm" class="w-full flex items-center gap-2">
+            <div class="relative flex-1">
+                <input 
+                    type="text" 
+                    id="danmakuInput" 
+                    placeholder="针对此新闻发送你的看法弹幕..." 
+                    maxlength="60"
+                    autocomplete="off"
+                    class="w-full h-12 pl-5 pr-12 rounded-full glass-input text-sm text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-pink-500/50 transition-all duration-300 shadow-inner"
+                >
+                <button 
+                    type="submit" 
+                    class="absolute right-1.5 top-1.5 bottom-1.5 px-4 bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600 text-white font-medium text-xs rounded-full flex items-center justify-center transition-all duration-200 shadow-md active:scale-95"
+                >
+                    <i class="fa-solid font-bold text-sm">发送</i>
+                </button>
+            </div>
+        </form>
+
+        <!-- Presentation Navigation Controls -->
+        <div class="flex items-center justify-between px-2">
+            <!-- Prev Button -->
+            <button 
+                id="prevBtn" 
+                class="px-5 py-2.5 rounded-full glass-panel text-xs font-semibold text-gray-200 hover:bg-white/15 transition-all duration-200 flex items-center gap-2 active:scale-95 disabled:opacity-30 disabled:pointer-events-none"
+            >
+                <i class="fa-solid fa-chevron-left text-xs"></i> 上一页
+            </button>
+
+            <!-- Dots Indicator -->
+            <div id="dotsContainer" class="flex items-center gap-2">
+                <!-- Dots generated by JS -->
+            </div>
+
+            <!-- Next Button -->
+            <button 
+                id="nextBtn" 
+                class="px-5 py-2.5 rounded-full glass-panel text-xs font-semibold text-gray-200 hover:bg-white/15 transition-all duration-200 flex items-center gap-2 active:scale-95 disabled:opacity-30 disabled:pointer-events-none"
+            >
+                下一页 <i class="fa-solid fa-chevron-right text-xs"></i>
+            </button>
+        </div>
+    </footer>
+
+    <!-- Firebase SDKs -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, setDoc, onSnapshot, addDoc, query, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Firebase Configuration & Global Variables
+        const firebaseConfig = typeof __firebase_config !== 'undefined' 
+            ? JSON.parse(__firebase_config) 
+            : {
+                // Fallback demo config
+                apiKey: "",
+                authDomain: "demo.firebaseapp.com",
+                projectId: "demo-app",
+                storageBucket: "demo.appspot.com",
+                messagingSenderId: "123456789",
+                appId: "1:123456789:web:abcdef"
+            };
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'ig-news-danmaku-demo';
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // App State
+        let currentUser = null;
+        let currentSlideIndex = 0;
+        let unsubscribeRoomState = null;
+        let unsubscribeDanmaku = null;
+
+        // News Data (5 Pages Slides)
+        const newsData = [
+            {
+                id: 1,
+                category: "科技前沿 • TECH",
+                title: "新一代 AI 智能体可跨设备自主完成复杂日常任务，科技体验迎来质变",
+                image: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1200&auto=format&fit=crop",
+                time: "10 分钟前"
+            },
+            {
+                id: 2,
+                category: "探索宇宙 • SPACE",
+                title: "韦伯太空望远镜捕获最遥远宜居带系外行星的清晰光斑与大气成分",
+                image: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=1200&auto=format&fit=crop",
+                time: "25 分钟前"
+            },
+            {
+                id: 3,
+                category: "绿色设计 • DESIGN",
+                title: "现代建筑设计掀起自然共生浪潮：用流线与光影重塑未来城市公园",
+                image: "https://images.unsplash.com/photo-1513694203232-719a280e022f?q=80&w=1200&auto=format&fit=crop",
+                time: "1 小时前"
+            },
+            {
+                id: 4,
+                category: "生活方式 • LIFESTYLE",
+                title: "年轻一代倡导极简“数字游民”生活：一部手机与轻量背包走遍世界",
+                image: "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?q=80&w=1200&auto=format&fit=crop",
+                time: "2 小时前"
+            },
+            {
+                id: 5,
+                category: "艺术文化 • ART",
+                title: "数字光影沉浸展登录全球顶级画廊，经典艺术作品重获新生的互动体验",
+                image: "https://images.unsplash.com/photo-1550684848-fac1c5b4e853?q=80&w=1200&auto=format&fit=crop",
+                time: "3 小时前"
+            }
+        ];
+
+        // Random Colorful Danmaku Colors (IG Style Gradient/Pastels)
+        const danmakuBadges = [
+            'bg-gradient-to-r from-pink-500/80 to-rose-500/80 text-white border-pink-300/30',
+            'bg-gradient-to-r from-purple-500/80 to-indigo-500/80 text-white border-purple-300/30',
+            'bg-gradient-to-r from-amber-500/80 to-orange-500/80 text-white border-amber-300/30',
+            'bg-gradient-to-r from-emerald-500/80 to-teal-500/80 text-white border-emerald-300/30',
+            'bg-gradient-to-r from-cyan-500/80 to-blue-500/80 text-white border-cyan-300/30'
+        ];
+
+        // DOM Elements
+        const newsImage = document.getElementById('newsImage');
+        const newsCategory = document.getElementById('newsCategory');
+        const newsTitle = document.getElementById('newsTitle');
+        const newsTime = document.getElementById('newsTime');
+        const slideCounter = document.getElementById('slideCounter');
+        const dotsContainer = document.getElementById('dotsContainer');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const danmakuStage = document.getElementById('danmakuStage');
+        const danmakuForm = document.getElementById('danmakuForm');
+        const danmakuInput = document.getElementById('danmakuInput');
+        const slideCard = document.getElementById('slideCard');
+
+        // Track occupied tracks to prevent Danmaku overlapping
+        const tracksCount = 6;
+        const trackLastUsed = new Array(tracksCount).fill(0);
+
+        // 1. Authentication Setup
+        async function initAuth() {
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (err) {
+                console.error("Auth initialization failed:", err);
+            }
+        }
+
+        onAuthStateChanged(auth, (user) => {
+            currentUser = user;
+            if (user) {
+                setupRealtimeSync();
+            }
+        });
+
+        // 2. Setup Realtime Sync (Slide State & Danmaku Stream)
+        function setupRealtimeSync() {
+            if (!currentUser) return;
+
+            // --- A. Sync Room Slide Index ---
+            const roomDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'roomState', 'currentSlide');
+            
+            // Listen to room slide changes
+            unsubscribeRoomState = onSnapshot(roomDocRef, (docSnap) => {
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    if (typeof data.slideIndex === 'number' && data.slideIndex !== currentSlideIndex) {
+                        currentSlideIndex = data.slideIndex;
+                        renderSlide(currentSlideIndex);
+                        listenToDanmaku(currentSlideIndex);
+                    }
+                } else {
+                    // Initialize room state if first time
+                    setDoc(roomDocRef, { slideIndex: 0, updatedAt: serverTimestamp() });
+                }
+            }, (error) => {
+                console.error("Error listening to slide state:", error);
+            });
+
+            // Listen to Danmaku for current slide
+            listenToDanmaku(currentSlideIndex);
+        }
+
+        // --- B. Listen to Danmaku Stream for current slide ---
+        function listenToDanmaku(slideIdx) {
+            if (unsubscribeDanmaku) unsubscribeDanmaku();
+
+            // Clear visual stage when switching slides (Ensure initial state is blank)
+            danmakuStage.innerHTML = '';
+
+            const slideDanmakuCollection = collection(
+                db, 
+                'artifacts', 
+                appId, 
+                'public', 
+                'data', 
+                `slide_${slideIdx}_danmaku`
+            );
+
+            // Realtime listener for incoming messages
+            const now = Date.now();
+            unsubscribeDanmaku = onSnapshot(slideDanmakuCollection, (snapshot) => {
+                snapshot.docChanges().forEach((change) => {
+                    if (change.type === "added") {
+                        const data = change.doc.data();
+                        
+                        // Ignore older history danmaku (only display new ones coming after page mount)
+                        const createdAt = data.createdAt ? data.createdAt.toMillis() : Date.now();
+                        if (Date.now() - createdAt < 15000) {
+                            spawnDanmaku(data.text);
+                        }
+                    }
+                });
+            }, (error) => {
+                console.error("Error listening to Danmaku:", error);
+            });
+        }
+
+        // 3. Slide Switch Logic
+        function changeSlide(newIndex) {
+            if (newIndex < 0 || newIndex >= newsData.length) return;
+
+            // Trigger slide exit animation
+            slideCard.classList.remove('slide-active');
+            slideCard.classList.add('slide-exit');
+
+            setTimeout(() => {
+                currentSlideIndex = newIndex;
+                
+                // Update Firestore room state so all users switch together
+                if (currentUser) {
+                    const roomDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'roomState', 'currentSlide');
+                    setDoc(roomDocRef, { slideIndex: currentSlideIndex, updatedAt: serverTimestamp() }).catch(console.error);
+                }
+
+                renderSlide(currentSlideIndex);
+                listenToDanmaku(currentSlideIndex);
+
+                slideCard.classList.remove('slide-exit');
+                slideCard.classList.add('slide-enter');
+
+                requestAnimationFrame(() => {
+                    slideCard.classList.remove('slide-enter');
+                    slideCard.classList.add('slide-active');
+                });
+            }, 300);
+        }
+
+        // Render Slide Content
+        function renderSlide(index) {
+            const news = newsData[index];
+            newsImage.src = news.image;
+            newsCategory.textContent = news.category;
+            newsTitle.textContent = news.title;
+            newsTime.innerHTML = `<i class="fa-regular fa-clock"></i> ${news.time}`;
+
+            // Update Counter
+            slideCounter.textContent = `0${index + 1} / 0${newsData.length}`;
+
+            // Update Navigation Buttons
+            prevBtn.disabled = index === 0;
+            nextBtn.disabled = index === newsData.length - 1;
+
+            // Update Dots
+            renderDots(index);
+        }
+
+        // Render Indicator Dots
+        function renderDots(activeIndex) {
+            dotsContainer.innerHTML = '';
+            newsData.forEach((_, idx) => {
+                const dot = document.createElement('div');
+                dot.className = `h-2 rounded-full transition-all duration-300 ${
+                    idx === activeIndex 
+                        ? 'w-6 bg-gradient-to-r from-pink-500 to-rose-500 shadow-sm' 
+                        : 'w-2 bg-gray-700 hover:bg-gray-500 cursor-pointer'
+                }`;
+                if (idx !== activeIndex) {
+                    dot.addEventListener('click', () => changeSlide(idx));
+                }
+                dotsContainer.appendChild(dot);
+            });
+        }
+
+        // 4. Danmaku Generator (Collision avoidance & Layout)
+        function spawnDanmaku(text) {
+            if (!text || !text.trim()) return;
+
+            const el = document.createElement('div');
+            const randomBadgeStyle = danmakuBadges[Math.floor(Math.random() * danmakuBadges.length)];
+            
+            el.className = `danmaku-item px-4 py-1.5 rounded-full border text-sm md:text-base shadow-lg flex items-center gap-2 ${randomBadgeStyle}`;
+            el.innerHTML = `
+                <span class="w-2 h-2 rounded-full bg-white/80 animate-ping"></span>
+                <span>${escapeHTML(text)}</span>
+            `;
+
+            // Calculate track (randomize with track cooling)
+            const availableTracks = [];
+            const now = Date.now();
+            for (let i = 0; i < tracksCount; i++) {
+                if (now - trackLastUsed[i] > 1800) { // track interval constraint
+                    availableTracks.push(i);
+                }
+            }
+
+            const chosenTrack = availableTracks.length > 0 
+                ? availableTracks[Math.floor(Math.random() * availableTracks.length)] 
+                : Math.floor(Math.random() * tracksCount);
+
+            trackLastUsed[chosenTrack] = now;
+
+            // Vertical offset based on track index
+            const topPercent = 12 + (chosenTrack * 13); // Top 12% to 77% area of image
+            el.style.top = `${topPercent}%`;
+
+            danmakuStage.appendChild(el);
+
+            // Remove DOM after animation completes
+            el.addEventListener('animationend', () => {
+                el.remove();
+            });
+        }
+
+        // Helper: Prevent HTML XSS Injection
+        function escapeHTML(str) {
+            return str.replace(/[&<>'"]/g, 
+                tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag)
+            );
+        }
+
+        // 5. Send Danmaku Form Submit
+        danmakuForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const text = danmakuInput.value.trim();
+            if (!text || !currentUser) return;
+
+            danmakuInput.value = '';
+
+            try {
+                // Send Danmaku to Firestore
+                const slideDanmakuCollection = collection(
+                    db, 
+                    'artifacts', 
+                    appId, 
+                    'public', 
+                    'data', 
+                    `slide_${currentSlideIndex}_danmaku`
+                );
+
+                await addDoc(slideDanmakuCollection, {
+                    text: text,
+                    userId: currentUser.uid,
+                    createdAt: serverTimestamp()
+                });
+            } catch (err) {
+                console.error("Error sending Danmaku:", err);
+            }
+        });
+
+        // 6. Navigation Event Listeners
+        prevBtn.addEventListener('click', () => {
+            if (currentSlideIndex > 0) changeSlide(currentSlideIndex - 1);
+        });
+
+        nextBtn.addEventListener('click', () => {
+            if (currentSlideIndex < newsData.length - 1) changeSlide(currentSlideIndex + 1);
+        });
+
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            if (document.activeElement === danmakuInput) return; // Don't trigger when typing input
+            if (e.key === 'ArrowRight' || e.key === 'PageDown') {
+                if (currentSlideIndex < newsData.length - 1) changeSlide(currentSlideIndex + 1);
+            } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+                if (currentSlideIndex > 0) changeSlide(currentSlideIndex - 1);
+            }
+        });
+
+        // Start initialization
+        initAuth();
+        renderSlide(0);
+
+    </script>
+</body>
+</html>
